@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Iterable
 
+from core.accessibility import check_images
 from core.errors import UnsupportedTargetError
 from core.identity import stable_id
 from domain.entities import ContentNode, Course, MappingNote
@@ -266,6 +267,7 @@ class ValidationService:
                 self._note(course, "INTEGRITY_ERROR", Severity.ERROR, message, target_name)
             )
 
+        notes.extend(check_images(course))
         notes.append(
             self._note(
                 course,
