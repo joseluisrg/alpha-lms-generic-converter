@@ -8,6 +8,15 @@ The format follows Keep a Changelog, and the project intends to use semantic ver
 
 ### Added
 
+- **Accessibility check for images** (`core/accessibility.py`): every HTML
+  page of the canonical course is scanned for `<img>` tags without a
+  meaningful alt text (no `alt` attribute, or only a file name such as
+  `chart.png`). Each finding is reported as a warning with the code
+  `ALT_ATTRIBUTE_MISSING` in the validation report. Works for Open edX and
+  Moodle courses; intentionally empty `alt=""` (decorative images) is not
+  flagged.
+- Test courses `a11y_openedx_archive` and `a11y_moodle_archive` in
+  `tests/conftest.py`, plus 2 unit tests and 1 integration test.
 - Database schema versioning via `PRAGMA user_version`, one-time startup migrations for legacy databases, and repository reads that no longer execute DDL.
 - Configurable retention cleanup for expired job rows, extracted paths, outputs, and upload sessions, with dry-run support and a `cleanup` CLI command.
 - Golden migration corpus with synthetic Open edX and Moodle source trees, canonical IR/report/export snapshots, frozen binary contracts, malformed and malicious inputs, feature-coverage enforcement, fixture hygiene checks, and `scripts/update_golden.py`.
