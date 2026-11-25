@@ -15,7 +15,7 @@ LMS Converter parses course packages, maps them to a canonical course model, val
 - HTML and JSON migration reports.
 - SQLite job history with lifecycle states.
 - Configurable retention cleanup for jobs and artifacts.
-- **Accessibility check** — flags images without a meaningful alt text (missing, or only a file name) in Open edX and Moodle courses, as warnings with the code `ALT_ATTRIBUTE_MISSING`.
+- **Accessibility check** — flags images without a meaningful alt text (missing, or only a file name) in Open edX and Moodle courses. Findings (code `ALT_ATTRIBUTE_MISSING`) appear in their own "Accessibility & Content Quality" section of the HTML/JSON report, each with the affected course component (`source_object`) and a recommendation.
 - Optional Streamlit UI.
 
 ## Architecture and operations
