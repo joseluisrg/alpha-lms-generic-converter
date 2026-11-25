@@ -13,6 +13,13 @@ The format follows Keep a Changelog, and the project intends to use semantic ver
   meaningful alt text (no `alt` attribute, or only a file name such as
   `chart.png`). Works for Open edX and Moodle courses; intentionally empty
   `alt=""` (decorative images) is not flagged.
+- **Accessibility check for videos** (`check_video_captions` in
+  `core/quality.py`): Open edX video components are checked for a `sub`
+  attribute, `transcripts` or a `<transcript>` element in their source XML;
+  `<video>` tags inside HTML pages (Open edX and Moodle) are checked for a
+  `<track kind="captions">` or `kind="subtitles"`. Missing captions are
+  reported as `VIDEO_CAPTIONS_MISSING`. Videos whose captions cannot be
+  verified from the export (e.g. Moodle YouTube links) are not reported.
 - **Accessibility finding format** (`Finding` in `core/quality.py`): each
   finding has `code`, `severity`, `message`, `source_object` (kind and ID of
   the affected course component) and `recommendation`, as agreed in the
@@ -23,8 +30,9 @@ The format follows Keep a Changelog, and the project intends to use semantic ver
   "Validation Warnings & Errors". Findings no longer appear in the
   validation list (`core/validate.py` is unchanged from upstream).
 - Test courses `a11y_openedx_archive` and `a11y_moodle_archive` in
-  `tests/conftest.py`, plus unit tests for the check, the finding ID and
-  the report section, and 1 integration test.
+  `tests/conftest.py` (images and videos with and without captions), plus
+  unit tests for both checks, the finding ID and the report section, and
+  1 integration test.
 - Database schema versioning via `PRAGMA user_version`, one-time startup migrations for legacy databases, and repository reads that no longer execute DDL.
 - Configurable retention cleanup for expired job rows, extracted paths, outputs, and upload sessions, with dry-run support and a `cleanup` CLI command.
 - Golden migration corpus with synthetic Open edX and Moodle source trees, canonical IR/report/export snapshots, frozen binary contracts, malformed and malicious inputs, feature-coverage enforcement, fixture hygiene checks, and `scripts/update_golden.py`.
