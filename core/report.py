@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import html
 import json
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from typing import Any
 
 from core.quality import run_quality_checks, summarize
@@ -56,11 +56,15 @@ def build_report_data(
     job: dict[str, Any],
     course: Course,
     report_items: Iterable[Any],
+    check_links: bool = False,
+    fetch_status: Callable[[str], int | None] | None = None,
 ) -> dict[str, Any]:
     """Return a stable, JSON-serializable report document."""
     items = _report_items(report_items)
 
-    quality_findings = run_quality_checks(course)
+    quality_findings = run_quality_checks(
+        course, check_links=check_links, fetch_status=fetch_status
+    )
 
     return {
         "schema_version": 2,
@@ -107,10 +111,14 @@ def render_json_report(
     job: dict[str, Any],
     course: Course,
     report_items: Iterable[Any],
+    check_links: bool = False,
+    fetch_status: Callable[[str], int | None] | None = None,
 ) -> str:
     """Render the report as deterministic, human-readable JSON."""
     return json.dumps(
-        build_report_data(job_id, job, course, report_items),
+        build_report_data(
+            job_id, job, course, report_items, check_links=check_links, fetch_status=fetch_status
+        ),
         indent=2,
         ensure_ascii=False,
         default=str,
@@ -122,9 +130,13 @@ def render_html_report(
     job: dict[str, Any],
     course: Course,
     report_items: Iterable[Any],
+    check_links: bool = False,
+    fetch_status: Callable[[str], int | None] | None = None,
 ) -> str:
     """Render a self-contained HTML report with all untrusted text escaped."""
-    data = build_report_data(job_id, job, course, report_items)
+    data = build_report_data(
+        job_id, job, course, report_items, check_links=check_links, fetch_status=fetch_status
+    )
 
     def e(value: Any) -> str:
         return html.escape(str(value if value is not None else ""), quote=True)
