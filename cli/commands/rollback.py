@@ -1,7 +1,6 @@
-"""Rollback CLI command – restore a job to a previous artifact version."""
+"""Rollback CLI command - restore a job to a previous artifact version."""
 
 import logging
-from typing import Optional
 
 import typer
 
@@ -14,7 +13,7 @@ logger = logging.getLogger(__name__)
 
 def rollback_command(
     job_id: str = typer.Argument(..., help="Job ID to roll back"),
-    version: Optional[int] = typer.Option(
+    version: int | None = typer.Option(
         None,
         "--version",
         "-v",
@@ -31,7 +30,7 @@ def rollback_command(
         restored = rollback_job(job_id, version=version, owner=owner)
     except LmsConverterError as exc:
         typer.echo(f"Error: {exc}", err=True)
-        raise typer.Exit(1)
+        raise typer.Exit(1) from None
 
     typer.echo(f"Rolled back job {job_id!r}")
     typer.echo(f"  Status:        {restored['status']}")

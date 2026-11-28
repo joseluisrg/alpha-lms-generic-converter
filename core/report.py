@@ -10,7 +10,7 @@ from __future__ import annotations
 import html
 import json
 from collections.abc import Iterable
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from domain.entities import ContentNode, Course
 
@@ -55,8 +55,8 @@ def build_report_data(
     job: dict[str, Any],
     course: Course,
     report_items: Iterable[Any],
-    ledger_entries: Optional[List[Dict[str, Any]]] = None,
-) -> Dict[str, Any]:
+    ledger_entries: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
     """Return a stable, JSON-serializable report document.
 
     *ledger_entries* is optional.  When supplied each entry is projected to the
@@ -65,7 +65,7 @@ def build_report_data(
     list and are not affected.
     """
     items = _report_items(report_items)
-    ledger_display: List[Dict[str, Any]] = [
+    ledger_display: list[dict[str, Any]] = [
         {
             "event_id": entry["event_id"],
             "event": entry["event"],
@@ -115,7 +115,7 @@ def render_json_report(
     job: dict[str, Any],
     course: Course,
     report_items: Iterable[Any],
-    ledger_entries: Optional[List[Dict[str, Any]]] = None,
+    ledger_entries: list[dict[str, Any]] | None = None,
 ) -> str:
     """Render the report as deterministic, human-readable JSON."""
     return json.dumps(
@@ -131,7 +131,7 @@ def render_html_report(
     job: dict[str, Any],
     course: Course,
     report_items: Iterable[Any],
-    ledger_entries: Optional[List[Dict[str, Any]]] = None,
+    ledger_entries: list[dict[str, Any]] | None = None,
 ) -> str:
     """Render a self-contained HTML report with all untrusted text escaped."""
     data = build_report_data(job_id, job, course, report_items, ledger_entries)
@@ -199,16 +199,19 @@ def render_html_report(
     )
 
     # Build the Ledger History table rows — each value is HTML-escaped
-    ledger_rows = "\n".join(
-        f"<tr>"
-        f"<td><code>{e(entry['event_id'])}</code></td>"
-        f"<td>{e(entry['event'])}</td>"
-        f"<td>{e(entry['step'])}</td>"
-        f"<td>{e(entry['recorded_at'])}</td>"
-        f"<td><code>{e(entry['output_hash'])}</code></td>"
-        f"</tr>"
-        for entry in data["ledger"]
-    ) or '<tr><td colspan="5">No ledger entries.</td></tr>'
+    ledger_rows = (
+        "\n".join(
+            f"<tr>"
+            f"<td><code>{e(entry['event_id'])}</code></td>"
+            f"<td>{e(entry['event'])}</td>"
+            f"<td>{e(entry['step'])}</td>"
+            f"<td>{e(entry['recorded_at'])}</td>"
+            f"<td><code>{e(entry['output_hash'])}</code></td>"
+            f"</tr>"
+            for entry in data["ledger"]
+        )
+        or '<tr><td colspan="5">No ledger entries.</td></tr>'
+    )
 
     return f"""<!DOCTYPE html>
 <html lang="en">

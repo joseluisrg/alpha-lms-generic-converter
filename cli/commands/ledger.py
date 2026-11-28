@@ -1,4 +1,4 @@
-"""Ledger CLI command – display the immutable event ledger for a job."""
+"""Ledger CLI command - display the immutable event ledger for a job."""
 
 import logging
 
@@ -24,16 +24,18 @@ def ledger_command(
         events = get_job_events(job_id, owner=owner)
     except LmsConverterError as exc:
         typer.echo(f"Error: {exc}", err=True)
-        raise typer.Exit(1)
+        raise typer.Exit(1) from None
 
     if not events:
         typer.echo(f"No ledger events found for job {job_id!r}.")
         return
 
     typer.echo(f"\nLedger for job: {job_id}")
-    typer.echo(
-        f"{'Event ID':8}  {'Event':<12} {'Step':<25} {'Actor':<10} {'Recorded':<20} {'Output Hash':16}"
+    header = (
+        f"{'Event ID':8}  {'Event':<12} {'Step':<25}"
+        f" {'Actor':<10} {'Recorded':<20} {'Output Hash':16}"
     )
+    typer.echo(header)
     typer.echo("-" * 97)
     for ev in events:
         typer.echo(

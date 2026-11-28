@@ -21,8 +21,7 @@ from domain.entities import Course
 from domain.enums import FragmentKind, SourceSystem
 from domain.raw_fragment import RawFragment, SourceLocation
 from persistence import repositories
-from persistence.repositories import get_settings
-
+from persistence.repositories import get_settings  # same package, isort groups together
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -178,9 +177,7 @@ def test_manifest_hash_chain(tmp_path: Path):
     manifest = json.loads(Path(job["manifest_path"]).read_text(encoding="utf-8"))
     chain = manifest["chain"]
     assert len(chain) >= 2
-    expected_prev = sha256_text(
-        json.dumps(chain[0], sort_keys=True, ensure_ascii=False)
-    )
+    expected_prev = sha256_text(json.dumps(chain[0], sort_keys=True, ensure_ascii=False))
     assert chain[1]["prev_hash"] == expected_prev
 
 
@@ -222,8 +219,7 @@ def test_rollback_wrong_owner_raises(tmp_path: Path):
     artifact = _make_artifact(tmp_path)
     repositories.save_job("j-9", "openedx", "", course, [], owner="alice")
     repositories.save_migration_job(
-        "j-9", "openedx", "moodle", course, [],
-        output_path=str(artifact), owner="alice"
+        "j-9", "openedx", "moodle", course, [], output_path=str(artifact), owner="alice"
     )
     with pytest.raises(JobAccessError):
         repositories.rollback_job("j-9", owner="bob")
@@ -279,9 +275,7 @@ def test_purge_ledger_entries_before():
     course = _make_course()
     repositories.save_job("j-purge", "openedx", "", course, [])
     # A far-future cutoff purges everything that currently exists
-    deleted = repositories.purge_ledger_entries_before(
-        "2099-01-01 00:00:00", owner="local"
-    )
+    deleted = repositories.purge_ledger_entries_before("2099-01-01 00:00:00", owner="local")
     assert deleted >= 1
     assert repositories.get_job_events("j-purge") == []
 
@@ -330,16 +324,14 @@ def test_render_html_report_contains_ledger_section():
     course = _make_course()
     entries = [
         {
-            "event_id": "evt-<script>",   # malicious value → must be escaped
+            "event_id": "evt-<script>",  # malicious value → must be escaped
             "event": "inspected",
             "step": "parse|transform|validate",
             "recorded_at": "2026-06-01 10:00:00",
             "output_hash": "deadbeefcafe0000ffff",
         }
     ]
-    html_out = render_html_report(
-        "j-html", _stub_job(), course, [], ledger_entries=entries
-    )
+    html_out = render_html_report("j-html", _stub_job(), course, [], ledger_entries=entries)
 
     # Section heading present
     assert "<h2>Ledger History</h2>" in html_out
@@ -361,9 +353,7 @@ def test_render_html_report_no_entries_shows_placeholder():
     """When no ledger entries are supplied the table shows the 'No ledger
     entries.' placeholder row instead of empty markup."""
     course = _make_course()
-    html_out = render_html_report(
-        "j-html-empty", _stub_job(), course, [], ledger_entries=None
-    )
+    html_out = render_html_report("j-html-empty", _stub_job(), course, [], ledger_entries=None)
     assert "<h2>Ledger History</h2>" in html_out
     assert "No ledger entries." in html_out
 
@@ -400,10 +390,7 @@ def test_tamper_detection(tmp_path: Path):
     chain = manifest["chain"]
     if len(chain) >= 2:
         chain[0]["output_hash"] = "000000tampered"
-        expected_prev = sha256_text(
-            json.dumps(chain[0], sort_keys=True, ensure_ascii=False)
-        )
+        expected_prev = sha256_text(json.dumps(chain[0], sort_keys=True, ensure_ascii=False))
         assert expected_prev != chain[1]["prev_hash"], (
             "Chain prev_hash should not match after altering chain[0] — tamper not detected"
         )
-

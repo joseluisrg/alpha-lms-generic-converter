@@ -16,12 +16,12 @@ import shutil
 import sqlite3
 import uuid
 from collections.abc import Callable, Iterator, Sequence
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from pathlib import Path
 from typing import Any
 
 from core.config import get_settings
-from core.errors import JobAccessError, SchemaVersionError, LedgerRollbackError
+from core.errors import JobAccessError, LedgerRollbackError, SchemaVersionError
 from core.identity import sha256_bytes, sha256_text, tool_version
 from domain.entities import Course
 
@@ -120,6 +120,7 @@ def _migrate_to_v1(conn: sqlite3.Connection) -> None:
 
     conn.commit()
 
+
 def _validate_schema(conn: sqlite3.Connection) -> None:
     existing = {row["name"] for row in conn.execute("PRAGMA table_info(jobs)").fetchall()}
     missing = sorted(_EXPECTED_COLUMNS - existing)
@@ -130,6 +131,7 @@ def _validate_schema(conn: sqlite3.Connection) -> None:
 
 
 _MIGRATIONS: dict[int, Callable[[sqlite3.Connection], None]] = {1: _migrate_to_v1}
+
 
 def init_db() -> None:
     """Create or upgrade the jobs table to the current schema version."""
@@ -234,10 +236,8 @@ def save_job(
     # first insert).  course_after = the new Course being saved now.
     course_before: Any = None
     if existing and existing["course_json"]:
-        try:
+        with suppress(Exception):  # graceful fallback; input_hash will be hash of empty string
             course_before = Course.model_validate_json(existing["course_json"])
-        except Exception:
-            pass  # graceful fallback; input_hash will be hash of empty string
     append_job_event(
         job_id=job_id,
         event=status,
@@ -312,10 +312,8 @@ def save_migration_job(
     # Append ledger event after committing the job row.
     course_before: Any = None
     if existing and existing["course_json"]:
-        try:
+        with suppress(Exception):
             course_before = Course.model_validate_json(existing["course_json"])
-        except Exception:
-            pass
     append_job_event(
         job_id=job_id,
         event="migrated",
@@ -435,7 +433,7 @@ def list_jobs(limit: int = 100, *, owner: str | None = None) -> list[dict[str, A
     return [dict(row) for row in rows]
 
 
-def delete_job(job_id: str, *, owner: Optional[str] = None) -> bool:
+def delete_job(job_id: str, *, owner: str | None = None) -> bool:
     """Delete a job and its ledger events. Returns whether a row was removed.
 
     ``job_events`` rows reference ``jobs`` via a foreign key so they are removed
@@ -456,13 +454,9 @@ def delete_job(job_id: str, *, owner: Optional[str] = None) -> bool:
         else:
             # Only cascade into ledger rows when the job actually belongs to
             # this owner; otherwise the jobs DELETE will simply find zero rows.
-            existing = conn.execute(
-                "SELECT owner FROM jobs WHERE job_id = ?", (job_id,)
-            ).fetchone()
+            existing = conn.execute("SELECT owner FROM jobs WHERE job_id = ?", (job_id,)).fetchone()
             if existing and existing["owner"] == owner:
-                conn.execute(
-                    "DELETE FROM job_events WHERE job_id = ?", (job_id,)
-                )
+                conn.execute("DELETE FROM job_events WHERE job_id = ?", (job_id,))
             cursor = conn.execute(
                 "DELETE FROM jobs WHERE job_id = ? AND owner = ?", (job_id, owner)
             )
@@ -502,6 +496,8 @@ def delete_jobs(job_ids: Sequence[str]) -> int:
             deleted += conn.execute("DELETE FROM jobs WHERE job_id = ?", (job_id,)).rowcount
         conn.commit()
     return deleted
+
+
 # ---------------------------------------------------------------------------
 # Ledger helpers
 # ---------------------------------------------------------------------------
@@ -573,16 +569,22 @@ def append_job_event(
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
-                event_id, job_id, owner, event, step,
-                input_hash, output_hash, ver, actor, prev_event_id,
+                event_id,
+                job_id,
+                owner,
+                event,
+                step,
+                input_hash,
+                output_hash,
+                ver,
+                actor,
+                prev_event_id,
             ),
         )
         conn.commit()
 
 
-def get_job_events(
-    job_id: str, *, owner: str | None = None
-) -> list[dict[str, Any]]:
+def get_job_events(job_id: str, *, owner: str | None = None) -> list[dict[str, Any]]:
     """Return all ledger events for a job, ordered oldest first.
 
     When *owner* is provided only events whose ``owner`` column matches are
@@ -617,9 +619,7 @@ def get_job_events(
     return [dict(row) for row in rows]
 
 
-def purge_ledger_entries_before(
-    cutoff_ts: str, *, owner: str | None = None
-) -> int:
+def purge_ledger_entries_before(cutoff_ts: str, *, owner: str | None = None) -> int:
     """Delete job_events rows recorded before *cutoff_ts*.
 
     This is a maintenance-only operation intended to be called by the PR-06
@@ -652,7 +652,7 @@ def write_artifact_manifest(
     job_id: str,
     version: int,
     artifact_path: str,
-    events: List[Dict[str, Any]],
+    events: list[dict[str, Any]],
     owner: str,
 ) -> str:
     """Write a versioned JSON manifest to disk and return its path.
@@ -666,13 +666,11 @@ def write_artifact_manifest(
     """
     sorted_events = sorted(events, key=lambda e: e["recorded_at"])
 
-    chain: List[Dict[str, Any]] = []
+    chain: list[dict[str, Any]] = []
     for i, event in enumerate(sorted_events):
-        prev_hash: Optional[str] = None
+        prev_hash: str | None = None
         if i > 0:
-            prev_hash = sha256_text(
-                json.dumps(chain[i - 1], sort_keys=True, ensure_ascii=False)
-            )
+            prev_hash = sha256_text(json.dumps(chain[i - 1], sort_keys=True, ensure_ascii=False))
         chain.append(
             {
                 "event_id": event["event_id"],
@@ -702,33 +700,25 @@ def write_artifact_manifest(
     out_dir = get_settings().output_dir / job_id / f"v{version}"
     out_dir.mkdir(parents=True, exist_ok=True)
     manifest_path = out_dir / "manifest.json"
-    manifest_path.write_text(
-        json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8"
-    )
+    manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
     return str(manifest_path)
 
 
-def get_manifest(
-    job_id: str, version: int, *, owner: str = DEFAULT_OWNER
-) -> Dict[str, Any]:
+def get_manifest(job_id: str, version: int, *, owner: str = DEFAULT_OWNER) -> dict[str, Any]:
     """Read and return the versioned manifest for a job.
 
     Raises :class:`~core.errors.LedgerRollbackError` if the manifest file does
     not exist.  Performs a basic tamper-guard check on the ``job_id`` field.
     """
-    manifest_path = (
-        get_settings().output_dir / job_id / f"v{version}" / "manifest.json"
-    )
+    manifest_path = get_settings().output_dir / job_id / f"v{version}" / "manifest.json"
     if not manifest_path.exists():
         raise LedgerRollbackError(
-            f"No manifest found for job {job_id!r} version {version} "
-            f"(expected {manifest_path})"
+            f"No manifest found for job {job_id!r} version {version} (expected {manifest_path})"
         )
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     if manifest.get("job_id") != job_id:
         raise LedgerRollbackError(
-            f"Manifest job_id mismatch: expected {job_id!r}, "
-            f"found {manifest.get('job_id')!r}"
+            f"Manifest job_id mismatch: expected {job_id!r}, found {manifest.get('job_id')!r}"
         )
     return manifest
 
@@ -741,9 +731,9 @@ def get_manifest(
 def rollback_job(
     job_id: str,
     *,
-    version: Optional[int] = None,
+    version: int | None = None,
     owner: str = DEFAULT_OWNER,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Restore a job to an earlier artifact version.
 
     Copies the artifact referenced by *version* (or the highest available
@@ -764,9 +754,7 @@ def rollback_job(
     # Step 1: verify job exists and owner matches
     job = get_job(job_id, owner=owner)
     if job is None:
-        raise JobAccessError(
-            f"Job {job_id!r} not found or not owned by {owner!r}"
-        )
+        raise JobAccessError(f"Job {job_id!r} not found or not owned by {owner!r}")
 
     # Step 2: discover all versioned manifests on disk
     output_root = get_settings().output_dir / job_id
@@ -776,8 +764,7 @@ def rollback_job(
     )
     if not manifest_paths:
         raise LedgerRollbackError(
-            f"No manifests found for job {job_id!r}. "
-            "Run a migration first to create a manifest."
+            f"No manifests found for job {job_id!r}. Run a migration first to create a manifest."
         )
 
     # Step 3: resolve target version
