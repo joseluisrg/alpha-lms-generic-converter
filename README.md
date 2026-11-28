@@ -84,12 +84,9 @@ uv run lms-converter rollback <job-id>
 
 # Roll back to a specific earlier version
 uv run lms-converter rollback <job-id> --version 1
-<<<<<<< HEAD
 
 uv run lms-converter cleanup --dry-run
 uv run lms-converter cleanup --apply --retention-days 7
-=======
->>>>>>> 27ec492 (docs: update README and CHANGELOG for ledger-rollback feature)
 ```
 
 ### Command reference
