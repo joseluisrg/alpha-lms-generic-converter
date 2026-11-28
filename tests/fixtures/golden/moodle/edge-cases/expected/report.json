@@ -25,6 +25,7 @@
     "error": null,
     "integrity_errors": [],
     "job_id": "golden",
+    "ledger": [],
     "output_path": null,
     "questions": 1,
     "schema_version": 2,
