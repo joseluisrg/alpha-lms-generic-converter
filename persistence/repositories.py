@@ -488,12 +488,17 @@ def list_expired_jobs(cutoff: str, limit: int | None = 500) -> list[dict[str, An
 
 
 def delete_jobs(job_ids: Sequence[str]) -> int:
-    """Delete multiple job rows in one transaction."""
+    """Delete multiple job rows in one transaction.
+
+    Ledger rows referencing each job are removed first to satisfy the
+    foreign-key constraint introduced in ST-2.
+    """
     if not job_ids:
         return 0
     deleted = 0
     with _connect() as conn:
         for job_id in job_ids:
+            conn.execute("DELETE FROM job_events WHERE job_id = ?", (job_id,))
             deleted += conn.execute("DELETE FROM jobs WHERE job_id = ?", (job_id,)).rowcount
         conn.commit()
     return deleted
