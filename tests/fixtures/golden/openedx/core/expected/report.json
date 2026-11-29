@@ -1,6 +1,37 @@
 {
   "case_id": "openedx/core",
   "report": {
+    "accessibility": {
+      "findings": [
+        {
+          "code": "VIDEO_CAPTIONS_MISSING",
+          "message": "Video \"Lecture\" has no captions or transcript",
+          "recommendation": "Add captions or a transcript for the video.",
+          "severity": "warning",
+          "source_object": {
+            "id": "1fcfb7cb-8dab-51f3-9852-a4afb0fca251",
+            "kind": "content_node"
+          }
+        },
+        {
+          "code": "VIDEO_CAPTIONS_MISSING",
+          "message": "Video \"Local Video\" has no captions or transcript",
+          "recommendation": "Add captions or a transcript for the video.",
+          "severity": "warning",
+          "source_object": {
+            "id": "a7f2a0e9-d67a-53a3-9a74-5c33f6d5faf8",
+            "kind": "content_node"
+          }
+        }
+      ],
+      "summary": {
+        "by_severity": {
+          "error": 0,
+          "info": 0,
+          "warning": 2
+        }
+      }
+    },
     "answer_options": 9,
     "assessments": 2,
     "assets": [

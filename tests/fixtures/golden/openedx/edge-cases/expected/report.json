@@ -1,6 +1,27 @@
 {
   "case_id": "openedx/edge-cases",
   "report": {
+    "accessibility": {
+      "findings": [
+        {
+          "code": "VIDEO_CAPTIONS_MISSING",
+          "message": "Video \"No Source Video\" has no captions or transcript",
+          "recommendation": "Add captions or a transcript for the video.",
+          "severity": "warning",
+          "source_object": {
+            "id": "bf875cf7-09bf-522c-a54b-6ea6118be306",
+            "kind": "content_node"
+          }
+        }
+      ],
+      "summary": {
+        "by_severity": {
+          "error": 0,
+          "info": 0,
+          "warning": 1
+        }
+      }
+    },
     "answer_options": 0,
     "assessments": 0,
     "assets": [],

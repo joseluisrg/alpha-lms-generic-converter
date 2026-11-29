@@ -89,7 +89,6 @@ def count_node_type(nodes, target_type):
     return count
 
 
-
 def generate_html_report(job_id, job, course, report_items, check_links=False):
     """Delegate to the escaped, shared report renderer."""
     return render_html_report(job_id, job, course, report_items, check_links=check_links)
@@ -294,7 +293,9 @@ with st.sidebar:
         "Job ID", placeholder="Enter job ID to view report", key="job_id_input"
     )
     report_format = st.selectbox("Report format", ["json", "html"], key="report_format_selector")
-    check_links = st.checkbox("Also check external links (goes online, slower)", key="check_links_checkbox")
+    check_links = st.checkbox(
+        "Also check external links (goes online, slower)", key="check_links_checkbox"
+    )
     if st.button("Generate Report", key="generate_report_btn"):
         if job_id_input:
             job = get_job(job_id_input, owner=st.session_state.user_id)
@@ -326,7 +327,10 @@ def report_dialog():
             course = Course.model_validate_json(job["course_json"])
             report_items = json.loads(job["report_json"])
             html_content = generate_html_report(
-                job_id, job, course, report_items,
+                job_id,
+                job,
+                course,
+                report_items,
                 check_links=st.session_state.get("check_links_checkbox", False),
             )
 

@@ -97,12 +97,10 @@ def build_report_data(
         "unsupported_features": _unsupported_features(items),
         "validation": items,
         "integrity_errors": course.integrity_errors(),
-
         "accessibility": {
             "summary": summarize(quality_findings),
             "findings": [f.model_dump(mode="json") for f in quality_findings],
         },
-
     }
 
 
@@ -200,19 +198,22 @@ def render_html_report(
         or "<li>No integrity errors.</li>"
     )
 
-  # Build the Accessibility & Content Quality section — each value is HTML-escaped
+    # Build the Accessibility & Content Quality section — each value is HTML-escaped
     a11y = data["accessibility"]
     counts = a11y["summary"]["by_severity"]
     a11y_summary = f"{counts['warning']} warnings, {counts['error']} errors, {counts['info']} info"
-    a11y_rows = "\n".join(
-        f"<tr class=\"{e(finding['severity'])}\"><td>{e(finding['severity'])}</td>"
-        f"<td>{e(finding['code'])}</td>"
-        f"<td>{e(finding['message'])}</td>"
-        f"<td><code>{e(finding['source_object']['kind'])}: {e(finding['source_object']['id'])}</code></td>"
-        f"<td>{e(finding['recommendation'])}</td></tr>"
-        for finding in a11y["findings"]
-    ) or '<tr><td colspan="5">No accessibility findings.</td></tr>'
-
+    a11y_rows = (
+        "\n".join(
+            f'<tr class="{e(finding["severity"])}"><td>{e(finding["severity"])}</td>'
+            f"<td>{e(finding['code'])}</td>"
+            f"<td>{e(finding['message'])}</td>"
+            f"<td><code>{e(finding['source_object']['kind'])}: "
+            f"{e(finding['source_object']['id'])}</code></td>"
+            f"<td>{e(finding['recommendation'])}</td></tr>"
+            for finding in a11y["findings"]
+        )
+        or '<tr><td colspan="5">No accessibility findings.</td></tr>'
+    )
 
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -258,7 +259,8 @@ def render_html_report(
      <h2>Accessibility &amp; Content Quality</h2>
     <p>{e(a11y_summary)}</p>
     <table>
-        <tr><th>Severity</th><th>Code</th><th>Message</th><th>Location (ID)</th><th>Recommendation</th></tr>
+        <tr><th>Severity</th><th>Code</th><th>Message</th><th>Location (ID)</th>
+            <th>Recommendation</th></tr>
 {a11y_rows}
     </table>
     <h2>Integrity Checks</h2>

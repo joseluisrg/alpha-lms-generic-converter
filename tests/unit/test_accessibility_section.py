@@ -40,8 +40,12 @@ def test_report_includes_links_only_when_switched_on(a11y_openedx_archive: Path,
     course = _course(a11y_openedx_archive, "openedx", tmp_path)
 
     data = build_report_data(
-        "job-a11y", {"status": "completed"}, course, [],
-        check_links=True, fetch_status=_fake_status,
+        "job-a11y",
+        {"status": "completed"},
+        course,
+        [],
+        check_links=True,
+        fetch_status=_fake_status,
     )
 
     codes = [f["code"] for f in data["accessibility"]["findings"]]
@@ -53,8 +57,12 @@ def test_html_report_shows_broken_link_when_switched_on(a11y_openedx_archive: Pa
     course = _course(a11y_openedx_archive, "openedx", tmp_path)
 
     page = render_html_report(
-        "job-a11y", {"status": "completed"}, course, [],
-        check_links=True, fetch_status=_fake_status,
+        "job-a11y",
+        {"status": "completed"},
+        course,
+        [],
+        check_links=True,
+        fetch_status=_fake_status,
     )
 
     assert "https://example.org/broken" in page

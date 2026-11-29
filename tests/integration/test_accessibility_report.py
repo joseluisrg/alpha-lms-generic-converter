@@ -6,7 +6,9 @@ from core.transform import TransformService
 from core.validate import ValidationService
 
 
-def test_alt_text_findings_appear_only_in_accessibility_section(a11y_openedx_archive: Path, tmp_path: Path):
+def test_alt_text_findings_appear_only_in_accessibility_section(
+    a11y_openedx_archive: Path, tmp_path: Path
+):
     parsed = ParseService().parse(str(a11y_openedx_archive), "openedx", str(tmp_path / "extract"))
     course = TransformService().transform(parsed, "openedx", "job-a11y")
 

@@ -14,7 +14,9 @@ def report_command(
     job_id: str = typer.Argument(..., help="Job ID from previous inspection or migration"),
     format: str = typer.Option("html", "--format", "-f", help="Output format: json or html"),
     output: str = typer.Option(None, "--output", "-o", help="Save report to file"),
-    check_links: bool = typer.Option(False, "--check-links", help="Also check external links (goes online, slower)"),
+    check_links: bool = typer.Option(
+        False, "--check-links", help="Also check external links (goes online, slower)"
+    ),
 ):
     """Generate a detailed report for a previous job."""
     job = get_job(job_id)

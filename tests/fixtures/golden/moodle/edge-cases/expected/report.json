@@ -1,6 +1,16 @@
 {
   "case_id": "moodle/edge-cases",
   "report": {
+    "accessibility": {
+      "findings": [],
+      "summary": {
+        "by_severity": {
+          "error": 0,
+          "info": 0,
+          "warning": 0
+        }
+      }
+    },
     "answer_options": 0,
     "assessments": 1,
     "assets": [
