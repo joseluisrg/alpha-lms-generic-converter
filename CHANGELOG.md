@@ -6,6 +6,10 @@ The format follows Keep a Changelog, and the project intends to use semantic ver
 
 ## Unreleased
 
+### Fixed
+
+- **`cli/commands/migrate.py`**: `--target` and `--output` now default based on the detected source format (openedx → moodle/export.mbz, moodle → openedx/export.tar.gz) when not explicitly specified.
+
 ### Added
 
 - **Provenance ledger** (`job_events` table): every job transition (`inspected`,
