@@ -28,10 +28,10 @@ def migrate_command(
         None, "--source", "-s", help="Source LMS: 'moodle' or 'openedx' (auto-detected)"
     ),
     target: str = typer.Option(
-        "openedx", "--target", "-t", help="Target LMS: 'openedx' or 'moodle'"
+        None, "--target", "-t", help="Target LMS: 'openedx' or 'moodle'"
     ),
     output: str = typer.Option(
-        "export.tar.gz", "--output", "-o", help="Output file path"
+        None, "--output", "-o", help="Output file path"
     ),
     detailed: bool = typer.Option(
         False, "--detailed", "-d", help="Show detailed progress"
@@ -52,10 +52,19 @@ def migrate_command(
     setup_logging(log_level, log_file)
 
     # --- Pre-flight checks (not pipeline steps) ---
-    target = target.strip().lower()
     if not source:
         source = _detect_source(source_path)
         logger.info("Auto-detected source LMS: %s", source)
+
+    if not target:
+        target = "moodle" if source == "openedx" else "openedx"
+        logger.info("No target specified, defaulting to: %s", target)
+
+    target = target.strip().lower()
+
+    if output is None:
+        output = "export.mbz" if source == "openedx" else "export.tar.gz"
+        logger.info("No output file specified, defaulting to: %s", output)
 
     if not Path(source_path).exists():
         logger.error("Input file not found: %s", source_path)
